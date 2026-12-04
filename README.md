@@ -1,3 +1,4 @@
+
 # Triton GPU Kernel Engineering
 
 A hands-on journey into GPU programming and performance optimization using NVIDIA Triton and PyTorch.
@@ -14,7 +15,7 @@ A hands-on journey into GPU programming and performance optimization using NVIDI
 
 ## Featured Project
 
-### ConvKernels — PyTorch vs Triton
+### ConvKernels ï¿½ PyTorch vs Triton
 
 Custom GPU kernels for:
 - Standard Conv2D
@@ -33,7 +34,7 @@ Custom GPU kernels for:
 
 ## Hardware
 
-NVIDIA RTX 2050 — 4 GB VRAM
+NVIDIA RTX 2050 ï¿½ 4 GB VRAM
 
 ## Repository Structure
 
@@ -47,4 +48,7 @@ NVIDIA RTX 2050 — 4 GB VRAM
 ## Philosophy
 
 The goal is not just to write correct GPU kernels, but to understand memory movement, profiling, performance bottlenecks, and optimization trade-offs.
+
+# Triton-GPU-Kernel-Engineering
+Hands-on GPU kernel engineering using NVIDIA Triton and PyTorch, covering memory optimization, matrix operations, convolutions, and deep learning kernels.  Exploring GPU performance, kernel profiling, and LLM inference optimization through practical experiments and projects.
 
