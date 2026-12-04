@@ -1,0 +1,29 @@
+@"
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+data/
+**/data/
+*.tar.gz
+
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# Profiling binaries and temporary traces
+*.ncu-rep
+profile_trace.json
+
+# Screenshots
+Screenshot*.png
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+"@ | Set-Content .gitignore

@@ -1,0 +1,50 @@
+# Triton GPU Kernel Engineering
+
+A hands-on journey into GPU programming and performance optimization using NVIDIA Triton and PyTorch.
+
+## Learning Roadmap
+
+- Phase 1: Triton Basics
+- Phase 2: Memory and Performance Optimization
+- Phase 3: Matrix Operations
+- Phase 4: Deep Learning Kernels
+- Phase 5: LLM Inference Optimization (Upcoming)
+- Phase 6: Advanced GPU Programming (Upcoming)
+- Phase 7: Real-world GPU Projects
+
+## Featured Project
+
+### ConvKernels — PyTorch vs Triton
+
+Custom GPU kernels for:
+- Standard Conv2D
+- Depthwise Conv2D
+- BatchNorm
+
+[Live Dashboard](https://musk12-convkernels-pytorch-vs-triton.static.hf.space/index.html)
+
+## Technologies
+
+- Python
+- NVIDIA Triton
+- PyTorch
+- CUDA
+- Nsight Compute
+
+## Hardware
+
+NVIDIA RTX 2050 — 4 GB VRAM
+
+## Repository Structure
+
+- 1.triton_basics/
+- 2.memory_n_performance/
+- 3.Matrix_Operations/
+- 4.Deep_Learning_Kernels/
+- CIFAR10_Triton_Optimization/
+- IMP/
+
+## Philosophy
+
+The goal is not just to write correct GPU kernels, but to understand memory movement, profiling, performance bottlenecks, and optimization trade-offs.
+

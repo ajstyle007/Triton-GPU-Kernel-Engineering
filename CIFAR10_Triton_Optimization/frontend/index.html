@@ -1,0 +1,546 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPU Kernel Lab | Triton Optimization</title>
+
+<style>
+:root {
+    --bg: #090d16;
+    --panel: #111827;
+    --panel2: #151f30;
+    --border: #263449;
+    --text: #e5edf8;
+    --muted: #8b9bb2;
+    --green: #38d996;
+    --blue: #60a5fa;
+    --orange: #f5a65b;
+    --red: #fb7185;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: Inter, Segoe UI, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 245px;
+    background: #0c1320;
+    border-right: 1px solid var(--border);
+    padding: 25px 16px;
+    position: fixed;
+    height: 100vh;
+}
+
+.logo {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 35px;
+}
+
+.logo span { color: var(--green); }
+
+.nav-label {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin: 25px 10px 12px;
+}
+
+.nav-item {
+    display: block;
+    padding: 12px;
+    margin: 5px 0;
+    border-radius: 8px;
+    color: var(--muted);
+    text-decoration: none;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.nav-item:hover, .nav-item.active {
+    background: #1b2b3d;
+    color: var(--green);
+}
+
+.main {
+    margin-left: 245px;
+    padding: 32px;
+    width: calc(100% - 245px);
+    max-width: 1500px;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    gap: 15px;
+}
+
+.header h1 { font-size: 27px; }
+
+.header p, .muted { color: var(--muted); font-size: 13px; margin-top: 7px; }
+
+.status {
+    border: 1px solid #23664d;
+    color: var(--green);
+    padding: 8px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.section { margin-bottom: 35px; scroll-margin-top: 25px; }
+
+.section-title {
+    font-size: 18px;
+    margin-bottom: 17px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.card-label { color: var(--muted); font-size: 12px; }
+
+.metric {
+    font-size: 27px;
+    font-weight: 750;
+    margin: 12px 0 5px;
+}
+
+.green { color: var(--green); }
+.blue { color: var(--blue); }
+.orange { color: var(--orange); }
+.red { color: var(--red); }
+
+.card-note { font-size: 11px; color: var(--muted); }
+
+.two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.bar-row { margin: 20px 0; }
+
+.bar-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 9px;
+}
+
+.track {
+    height: 9px;
+    background: #263449;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.bar {
+    height: 100%;
+    border-radius: 20px;
+}
+
+.baseline { background: var(--blue); }
+.hybrid { background: var(--green); }
+
+.table-wrap { overflow-x: auto; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 550px;
+}
+
+th, td {
+    text-align: left;
+    padding: 15px 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+th { color: var(--muted); font-weight: 500; }
+
+.tag {
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    background: #1c3040;
+    color: var(--blue);
+}
+
+.tag.warn { color: var(--orange); background: #3b2b1b; }
+
+.info-list { list-style: none; }
+
+.info-list li {
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.info-list strong { color: var(--text); }
+
+.timeline {
+    border-left: 2px solid var(--border);
+    padding-left: 22px;
+    margin-left: 7px;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 24px;
+}
+
+.timeline-item::before {
+    content: "";
+    position: absolute;
+    left: -29px;
+    top: 4px;
+    height: 12px;
+    width: 12px;
+    border-radius: 50%;
+    background: var(--green);
+}
+
+.timeline-item h3 { font-size: 14px; margin-bottom: 6px; }
+.timeline-item p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+.footer {
+    border-top: 1px solid var(--border);
+    padding: 25px 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+@media(max-width: 1000px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media(max-width: 700px) {
+    .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+    }
+    body { display: block; }
+    .main { margin: 0; width: 100%; padding: 22px 16px; }
+    .two-col { grid-template-columns: 1fr; }
+    .header { align-items: flex-start; flex-direction: column; }
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+    <div class="logo">GPU <span>Triton ConV Kernel</span></div>
+
+    <div class="nav-label">Workspace</div>
+    <a class="nav-item active" href="#overview">▦ Overview</a>
+    <a class="nav-item" href="#hardware">▣ Hardware</a>
+    <a class="nav-item" href="#kernels">⚙ Kernels</a>
+    <a class="nav-item" href="#performance">↗ Performance</a>
+    <a class="nav-item" href="#correctness">✓ Correctness</a>
+
+    <div class="nav-label">Research</div>
+    <a class="nav-item" href="#profiling">◈ Profiling</a>
+    <a class="nav-item" href="#learnings">⌘ Learnings</a>
+    <a class="nav-item" href="#roadmap">◎ Roadmap</a>
+</aside>
+
+<main class="main">
+
+<header class="header">
+    <div>
+        <h1>TritonConvLab — GPU Convolution Kernel Optimization</h1>
+        <p>PyTorch vs Triton · CIFAR10 · MobileNetV3-Small</p>
+    </div>
+    <div class="status">● Experiment completed</div>
+</header>
+
+<section class="section" id="overview">
+    <h2 class="section-title">Project Overview</h2>
+
+    <div class="grid">
+        <div class="card">
+            <div class="card-label">Baseline Accuracy</div>
+            <div class="metric blue">69.94%</div>
+            <div class="card-note">PyTorch model</div>
+        </div>
+
+        <div class="card">
+            <div class="card-label">Hybrid Accuracy</div>
+            <div class="metric green">69.95%</div>
+            <div class="card-note">PyTorch + Triton</div>
+        </div>
+
+        <div class="card">
+            <div class="card-label">Median Speedup</div>
+            <div class="metric orange">0.904×</div>
+            <div class="card-note">Paired 15-round benchmark</div>
+        </div>
+
+        <div class="card">
+            <div class="card-label">Kernel Families</div>
+            <div class="metric">03</div>
+            <div class="card-note">Conv2D · Depthwise · BatchNorm</div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="hardware">
+    <h2 class="section-title">Hardware & Environment</h2>
+
+    <div class="two-col">
+        <div class="card">
+            <ul class="info-list">
+                <li><strong>GPU:</strong> NVIDIA RTX 2050</li>
+                <li><strong>VRAM:</strong> 4 GB</li>
+                <li><strong>System RAM:</strong> 8 GB</li>
+                <li><strong>CUDA:</strong> 12.6</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <ul class="info-list">
+                <li><strong>PyTorch:</strong> 2.11.0</li>
+                <li><strong>Triton:</strong> 3.8.0</li>
+                <li><strong>Python:</strong> 3.12</li>
+                <li><strong>Dataset:</strong> CIFAR10 · 10,000 validation images</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="kernels">
+    <h2 class="section-title">Implemented Kernels</h2>
+
+    <div class="grid">
+        <div class="card">
+            <div class="tag">Standard Convolution</div>
+            <h3 style="margin-top:15px">Conv2D</h3>
+            <p class="muted">FP32 tiled convolution with configurable tile sizes.</p>
+        </div>
+
+        <div class="card">
+            <div class="tag">Depthwise Convolution</div>
+            <h3 style="margin-top:15px">Depthwise Conv2D</h3>
+            <p class="muted">Custom NCHW depthwise convolution for 3×3 and 5×5 filters.</p>
+        </div>
+
+        <div class="card">
+            <div class="tag">Normalization</div>
+            <h3 style="margin-top:15px">BatchNorm</h3>
+            <p class="muted">Inference BatchNorm with channel-wise parameter access.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="performance">
+    <h2 class="section-title">Final Performance Benchmark</h2>
+
+    <div class="two-col">
+        <div class="card">
+            <h3>Median GPU Execution Time</h3>
+            <p class="muted">15 paired rounds · Lower is better</p>
+
+            <div class="bar-row">
+                <div class="bar-info">
+                    <span>PyTorch Baseline</span>
+                    <strong>3.1134 s</strong>
+                </div>
+                <div class="track">
+                    <div class="bar baseline" style="width:90.99%"></div>
+                </div>
+            </div>
+
+            <div class="bar-row">
+                <div class="bar-info">
+                    <span>Hybrid Triton</span>
+                    <strong>3.4218 s</strong>
+                </div>
+                <div class="track">
+                    <div class="bar hybrid" style="width:100%"></div>
+                </div>
+            </div>
+
+            <p class="card-note">GPU-resident validation dataset · Batch size 16</p>
+        </div>
+
+        <div class="card">
+            <h3>Paired Benchmark Results</h3>
+            <ul class="info-list">
+                <li>Baseline mean: <strong>3.2602 s</strong></li>
+                <li>Hybrid mean: <strong>3.6826 s</strong></li>
+                <li>Median speedup: <strong class="orange">0.9043×</strong></li>
+                <li>Mean speedup: <strong>0.8977×</strong></li>
+                <li>Hybrid latency: <strong class="red">~9.6% higher</strong></li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="correctness">
+    <h2 class="section-title">Correctness & Accuracy</h2>
+
+    <div class="two-col">
+        <div class="card">
+            <h3>Validation Accuracy</h3>
+            <div class="bar-row">
+                <div class="bar-info"><span>Baseline</span><strong>69.94%</strong></div>
+                <div class="track"><div class="bar baseline" style="width:69.94%"></div></div>
+            </div>
+            <div class="bar-row">
+                <div class="bar-info"><span>Hybrid</span><strong>69.95%</strong></div>
+                <div class="track"><div class="bar hybrid" style="width:69.95%"></div></div>
+            </div>
+            <p class="card-note">Accuracy difference: +0.01 percentage points</p>
+        </div>
+
+        <div class="card">
+            <h3>Validation Summary</h3>
+            <ul class="info-list">
+                <li>Dataset: <strong>10,000 images</strong></li>
+                <li>Baseline accuracy: <strong>69.94%</strong></li>
+                <li>Hybrid accuracy: <strong>69.95%</strong></li>
+                <li>Prediction quality: <strong class="green">Preserved</strong></li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="profiling">
+    <h2 class="section-title">Optimization & Profiling</h2>
+
+    <div class="card">
+        <div class="timeline">
+            <div class="timeline-item">
+                <h3>Kernel Implementation</h3>
+                <p>Implemented custom Triton kernels for Conv2D, Depthwise Conv2D and BatchNorm.</p>
+            </div>
+
+            <div class="timeline-item">
+                <h3>Correctness Validation</h3>
+                <p>Compared Triton outputs with PyTorch reference implementations.</p>
+            </div>
+
+            <div class="timeline-item">
+                <h3>Parameter Tuning</h3>
+                <p>Explored block sizes, number of warps and tiled computation strategies.</p>
+            </div>
+
+            <div class="timeline-item">
+                <h3>GPU Profiling</h3>
+                <p>Studied memory workload, bandwidth, occupancy and kernel execution behavior.</p>
+            </div>
+
+            <div class="timeline-item">
+                <h3>Full Model Benchmark</h3>
+                <p>Completed a final 15-round paired GPU-resident benchmark.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="learnings">
+    <h2 class="section-title">Key Engineering Learnings</h2>
+
+    <div class="two-col">
+        <div class="card">
+            <h3 class="green">What Worked</h3>
+            <ul class="info-list">
+                <li>Custom GPU kernels implemented successfully.</li>
+                <li>Learned memory access and tiling concepts.</li>
+                <li>Understood block-size and warp tuning.</li>
+                <li>Validated model accuracy after integration.</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h3 class="orange">What We Discovered</h3>
+            <ul class="info-list">
+                <li>Correctness does not guarantee performance.</li>
+                <li>Small workloads can be dominated by launch overhead.</li>
+                <li>Optimized library kernels can outperform custom implementations.</li>
+                <li>Kernel-level speedups do not guarantee model-level speedups.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="roadmap">
+    <h2 class="section-title">What's Next?</h2>
+
+    <div class="grid">
+        <div class="card">
+            <div class="tag">Next</div>
+            <h3 style="margin-top:15px">Attention</h3>
+            <p class="muted">Q, K, V · Scaled Dot-Product Attention</p>
+        </div>
+
+        <div class="card">
+            <div class="tag">Upcoming</div>
+            <h3 style="margin-top:15px">Flash Attention</h3>
+            <p class="muted">Tiling · Online Softmax · Memory efficiency</p>
+        </div>
+
+        <div class="card">
+            <div class="tag">Future</div>
+            <h3 style="margin-top:15px">LLM Inference</h3>
+            <p class="muted">KV Cache · Prefill · Decode optimization</p>
+        </div>
+
+        <div class="card">
+            <div class="tag">Future</div>
+            <h3 style="margin-top:15px">Advanced Triton</h3>
+            <p class="muted">Persistent kernels · Autotuning · Pipelining</p>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    GPU Kernel Lab · Built with PyTorch and Triton · RTX 2050
+    <br><br>
+    Benchmark results are specific to this hardware, model, batch size and implementation.
+</footer>
+
+</main>
+
+<script>
+const navItems = document.querySelectorAll(".nav-item");
+
+navItems.forEach(item => {
+    item.addEventListener("click", () => {
+        navItems.forEach(link => link.classList.remove("active"));
+        item.classList.add("active");
+    });
+});
+</script>
+
+</body>
+</html>
