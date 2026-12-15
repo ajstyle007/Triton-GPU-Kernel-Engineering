@@ -141,7 +141,7 @@ def tiled_attention_tf32_kernel(Q, K, V, O, N: tl.constexpr, D: tl.constexpr, SC
     )
 
 
-def tiled_attention_tf32(q, k, v, BLOCK_M=32, BLOCK_N=64, BLOCK_D=64):
+def tiled_attention_tf32(q, k, v, BLOCK_M=32, BLOCK_N=64, BLOCK_D=64, num_stages=1):
 
     B, H, N, D = q.shape
 
@@ -159,7 +159,8 @@ def tiled_attention_tf32(q, k, v, BLOCK_M=32, BLOCK_N=64, BLOCK_D=64):
 
     grid = (triton.cdiv(N, BLOCK_M),)
 
-    tiled_attention_tf32_kernel[grid](q, k, v, output, N, D, scale, BLOCK_M, BLOCK_N, BLOCK_D, num_warps=4)
+    tiled_attention_tf32_kernel[grid](q, k, v, output, N, D, scale, BLOCK_M, BLOCK_N, BLOCK_D, num_warps=4,
+                                      num_stages=num_stages)
 
     return output
     
