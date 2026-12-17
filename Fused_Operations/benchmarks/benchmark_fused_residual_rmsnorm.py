@@ -24,8 +24,8 @@ def benchmark(fn, warmup=50, rep=200):
 def main():
     device = "cuda"
 
-    batch = 128
-    hidden_size = 1024
+    batch = 256 #128 #32 #128
+    hidden_size = 4096 #4096 #512 #1024
 
     x = torch.randn(batch, hidden_size, device=device, dtype=torch.float32)
 
@@ -77,3 +77,18 @@ if __name__ == "__main__":
 # Triton:  0.018126 ms
 # Speedup: 2.710x
  
+
+
+# Complete benchmark results
+# All correctness tests passed
+# Shape (B, N)	  PyTorch	Triton	   Speedup
+# (32, 512)	     0.0273 ms	0.0070 ms	3.91×
+# (128, 1024)	     0.0491 ms	0.0181 ms	2.71×
+# (128, 4096)	     0.2188 ms	0.0618 ms	3.54×
+# (256, 4096)	     0.4165 ms	0.1210 ms	3.44×
+
+# What do these results tell us?
+# - Small workload par bhi fusion ka benefit mila.
+# - Hidden size 4096 hone par bhi kernel correct raha.
+# - Batch size double karne par latency approximately double hui.
+# - Maximum error sirf 1.91e-06 raha.
