@@ -1,6 +1,8 @@
 
 # Triton GPU Kernel Engineering
 
+<img width="1024" height="1424" alt="c9e8d063-6e97-41e6-b301-a4c13d587d72_1024x1424" src="https://github.com/user-attachments/assets/79cfec36-6df6-43a4-88d8-a1e90e8a206e" />
+
 A hands-on journey into GPU programming and performance optimization using NVIDIA Triton and PyTorch.
 
 ## Learning Roadmap
