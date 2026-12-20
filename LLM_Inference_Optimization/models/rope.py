@@ -36,23 +36,16 @@ class RoPE(nn.Module):
         self.register_buffer("cos_cached", emb.cos())
         self.register_buffer("sin_cached", emb.sin())
 
-    def forward(self, x):
-
-        # x: [batch, heads, seq_len, head_dim]
-
+    def forward(self, x, position_offset=0):
         seq_len = x.shape[-2]
 
-        cos = self.cos_cached[:seq_len]
-        sin = self.sin_cached[:seq_len]
+        cos = self.cos_cached[position_offset:position_offset + seq_len].unsqueeze(0).unsqueeze(0)
 
-        cos = cos.unsqueeze(0).unsqueeze(0)
-        sin = sin.unsqueeze(0).unsqueeze(0)
+        sin = self.sin_cached[position_offset:position_offset + seq_len].unsqueeze(0).unsqueeze(0)
 
-        # Rotate half
         x1 = x[..., :self.head_dim // 2]
         x2 = x[..., self.head_dim // 2:]
 
         rotated = torch.cat([-x2, x1], dim=-1)
 
         return x * cos + rotated * sin
-

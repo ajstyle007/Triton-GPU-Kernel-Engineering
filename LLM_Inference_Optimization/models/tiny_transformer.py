@@ -49,13 +49,25 @@ class TransformerBlock(nn.Module):
         self.mlp = SwiGLU(hidden_dim=hidden_dim, intermediate_dim=intermediate_dim)
 
 
-    def forward(self, x):
+    def forward(self, x, past_key_value=None, use_cache=False):
 
-        # Attention + residual
-        x = x + self.attention(self.attention_norm(x))
+        # Attention input normalization
+        norm_x = self.attention_norm(x)
 
-        # MLP + residual
+        if use_cache:
+            attn_out, present_key_value = self.attention(norm_x, past_key_value=past_key_value,
+                                                         use_cache=True)
+        else:
+            attn_out = self.attention(norm_x)
+            present_key_value = None
+
+        x = x + attn_out
+
+        # MLP
         x = x + self.mlp(self.mlp_norm(x))
+
+        if use_cache:
+            return x, present_key_value
 
         return x
 
@@ -94,23 +106,78 @@ class TinyTransformer(nn.Module):
         # We're sharing the same weight matrix between the embedding layer and output projection.
         # This reduces the number of parameters and memory requirements.
 
-    def forward(self, input_ids):
+    def forward(self, input_ids, past_key_values=None, use_cache=False):
 
         B, S = input_ids.shape
 
-        assert S <= self.max_seq_len
+        # assert S <= self.max_seq_len
 
         # Token embedding
         x = self.token_embedding(input_ids)
 
-        # Transformer blocks
-        for layer in self.layers:
-            x = layer(x)
+        presents = []
 
-        # Final normalization
+        for i, layer in enumerate(self.layers):
+            past_key_value = (None if past_key_values is None else past_key_values[i])
+
+
+            if use_cache:
+                x, present = layer(x, past_key_value=past_key_value, use_cache=True)
+                presents.append(present)
+            else:
+                x = layer(x)
+
         x = self.final_norm(x)
-
-        # Predict vocabulary logits
         logits = self.lm_head(x)
 
+        if use_cache:
+            return logits, presents
+
         return logits
+
+
+    @torch.no_grad()
+    def generate(self, input_ids, max_new_tokens=10):
+
+        self.eval()
+
+        for _ in range(max_new_tokens):
+
+            # Keep context within model's maximum sequence length
+            context = input_ids[:, -self.max_seq_len:]
+
+            # Recompute the entire context
+            logits = self(context)
+
+            # Get logits of the last token
+            next_token_logits = logits[:, -1, :]
+
+            # Greedy decoding
+            next_token = torch.argmax(next_token_logits, dim=-1, keepdim=True)
+
+            # Append predicted token
+            input_ids = torch.cat([input_ids, next_token], dim=1)
+
+
+        return input_ids
+
+    @torch.no_grad()
+    def generate_cached(self, input_ids, max_new_tokens=10):
+        self.eval()
+
+        # PREFILL: Process the complete prompt once
+        logits, past_key_values = self(input_ids, use_cache=True)
+
+        for step in range(max_new_tokens):
+
+            # Predict next token
+            next_token_logits = logits[:, -1, :]
+            next_token = torch.argmax(next_token_logits, dim=-1, keepdim=True)
+
+            input_ids = torch.cat([input_ids, next_token], dim=1)
+
+            # No need to calculate logits after the final token
+            if step < max_new_tokens - 1:
+                logits, past_key_values = self(next_token,past_key_values=past_key_values, use_cache=True)
+
+        return input_ids
